@@ -1,0 +1,2 @@
+k3s_token: "{{ lookup('ansible.builtin.file', 'secrets/k3s-token') }}"
+k3s_api: "https://10.10.0.11:6443"

@@ -1,0 +1,34 @@
+---
+- name: Základní příprava nodů
+  hosts: cluster
+  become: true
+
+  tasks:
+    - name: Aktualizace seznamu balíčků a upgrade systému
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        upgrade: dist
+      notify: Restart nodu
+
+    - name: Instalace základních nástrojů
+      ansible.builtin.apt:
+        name:
+          - vim
+          - htop
+          - curl
+          - git
+        state: present
+
+    - name: Zapnutí memory cgroup pro k3s
+      ansible.builtin.lineinfile:
+        path: /boot/firmware/cmdline.txt
+        backrefs: true
+        regexp: '^(?!.*cgroup_enable=memory)(.+)$'
+        line: '\1 cgroup_memory=1 cgroup_enable=memory'
+      notify: Restart nodu
+
+  handlers:
+    - name: Restart nodu
+      ansible.builtin.reboot:
+        reboot_timeout: 300

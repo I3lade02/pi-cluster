@@ -1,0 +1,20 @@
+---
+- name: Pevné adresy pro komunikaci v clusteru
+  hosts: cluster
+  become: true
+
+  tasks:
+    - name: Zjištění statických adres na netplan-eth0
+      ansible.builtin.command: nmcli -g ipv4.addresses connection show netplan-eth0
+      register: eth0_addrs
+      changed_when: false
+      check_mode: false
+
+    - name: Přidání adresy z cluster_ip k eth0
+      ansible.builtin.command: nmcli connection modify netplan-eth0 +ipv4.addresses {{ cluster_ip }}/24
+      when: (cluster_ip + '/24') not in eth0_addrs.stdout
+      notify: Použití změny na eth0
+
+  handlers:
+    - name: Použití změny na eth0
+      ansible.builtin.command: nmcli device reapply eth0
