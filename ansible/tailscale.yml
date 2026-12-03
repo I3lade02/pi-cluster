@@ -1,0 +1,26 @@
+---
+- name: Tailscale na všech nodech
+  hosts: cluster
+  become: true
+
+  tasks:
+    - name: Instalace Tailscale
+      ansible.builtin.shell: curl -fsSL https://tailscale.com/install.sh | sh
+      args:
+        creates: /usr/bin/tailscale
+
+    - name: Zjištění stavu Tailscale
+      ansible.builtin.command: tailscale status --json
+      register: ts_status
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Připojení do tailnetu
+      ansible.builtin.command: >
+        tailscale up
+        --auth-key={{ tailscale_authkey }}
+        --hostname={{ inventory_hostname }}
+        --accept-dns=false
+      when: ts_status.rc != 0 or (ts_status.stdout | from_json).BackendState != 'Running'
+      no_log: true

@@ -2,6 +2,7 @@ node-ip: {{ cluster_ip }}
 {% if inventory_hostname in groups['servers'] %}
 tls-san:
 {% for host in groups['servers'] %}
+  - {{ host }}
   - {{ host }}.local
   - {{ hostvars[host].cluster_ip }}
 {% endfor %}
