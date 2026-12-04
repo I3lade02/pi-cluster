@@ -1,0 +1,46 @@
+# kube-prometheus-stack pro Pi cluster (k3s, Raspberry Pi 4 / 4 GB)
+
+alertmanager:
+  enabled: false
+
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    retentionSize: 4GiB
+    resources:
+      requests:
+        memory: 400Mi
+      limits:
+        memory: 1Gi
+    nodeSelector:
+      kubernetes.io/hostname: node4
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 5Gi
+
+grafana:
+  grafana.ini:
+    server:
+      root_url: "http://node1/grafana/"
+      serve_from_sub_path: true
+    dashboards:
+      default_home_dashboard_path: /tmp/dashboards/pi-cluster.json
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    path: /grafana
+    pathType: Prefix
