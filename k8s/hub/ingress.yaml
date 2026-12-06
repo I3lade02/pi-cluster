@@ -1,0 +1,22 @@
+# Ingress: Traefik pošle všechno na "/" do hubu.
+# Grafana na /grafana funguje dál, Traefik dává přednost delší cestě.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hub
+  namespace: hub
+  annotations:
+    # Hub nemá ukazovat sám sebe v seznamu aplikací.
+    hub.pi-cluster/hide: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hub
+                port:
+                  name: http

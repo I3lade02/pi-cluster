@@ -1,0 +1,13 @@
+# Service = stálá adresa uvnitř clusteru (hub.hub.svc), i když se pod vymění.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub
+  namespace: hub
+spec:
+  selector:
+    app: hub
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

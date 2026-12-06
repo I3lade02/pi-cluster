@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hub
+  namespace: hub
+  labels:
+    app: hub
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: hub
+  template:
+    metadata:
+      labels:
+        app: hub
+    spec:
+      serviceAccountName: hub
+
+      # Radši na workerech (node4, node5), ať servery s etcd mají klid.
+      # "preferred" = když to nepůjde, klidně poběží i na serveru.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # uživatel "node" z image
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: hub
+          # Tag doplní kustomization.yaml (images: newTag).
+          image: ghcr.io/i3lade02/hub
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+
+          env:
+            - name: PROMETHEUS_URL
+              value: http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090
+            # containerd nastavuje proměnnou HOSTNAME na jméno podu a Next by pak
+            # poslouchal jen na téhle adrese. Přepíšeme ji, ať poslouchá na všech rozhraních.
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            # HUB_INGRESS_BASE_URL necháváme prázdné: odkazy na aplikace budou relativní.
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              # Paměť omezujeme (při překročení Kubernetes kontejner restartuje).
+              # CPU limit schválně ne: jen by zpomaloval, Pi má jader dost.
+              memory: 384Mi
+
+          # readiness: kdy posílat provoz. liveness: kdy kontejner restartovat.
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+
+          # Kořenový systém souborů je jen pro čtení. Zapisovat se smí jen sem:
+          volumeMounts:
+            - name: next-cache
+              mountPath: /app/.next/cache
+            - name: tmp
+              mountPath: /tmp
+
+      volumes:
+        - name: next-cache
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

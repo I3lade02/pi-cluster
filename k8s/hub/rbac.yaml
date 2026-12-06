@@ -1,0 +1,45 @@
+# RBAC: kdo (ServiceAccount) smí co (ClusterRole) a jejich propojení (ClusterRoleBinding).
+#
+# Hub běží pod vlastním ServiceAccountem. Kubernetes mu do podu automaticky
+# připojí token a @kubernetes/client-node ho najde sám (loadFromDefault).
+#
+# Ověření práv bez nasazení podu:
+#   kubectl auth can-i list pods -A --as=system:serviceaccount:hub:hub      # yes
+#   kubectl auth can-i delete pods -A --as=system:serviceaccount:hub:hub    # no
+#   kubectl auth can-i list secrets -A --as=system:serviceaccount:hub:hub   # no
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hub
+  namespace: hub
+---
+# ClusterRole (ne Role), protože hub čte napříč všemi namespacy a nody nejsou v žádném namespace.
+# Jen sloveso "list" a jen zdroje, které hub opravdu používá. Žádné secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: hub-reader
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "pods", "events"]
+    verbs: ["list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "daemonsets"]
+    verbs: ["list"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hub-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: hub-reader
+subjects:
+  - kind: ServiceAccount
+    name: hub
+    namespace: hub

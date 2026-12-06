@@ -1,0 +1,5 @@
+# Vlastní namespace: hub má své věci pohromadě a dají se snadno smazat najednou.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hub

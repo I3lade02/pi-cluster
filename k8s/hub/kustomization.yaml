@@ -1,0 +1,17 @@
+# Kustomize je zabudovaný v kubectl. Nasazení celé složky jedním příkazem:
+#   kubectl apply -k k8s/hub
+# Kustomize navíc seřadí objekty správně (nejdřív Namespace, pak zbytek).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+
+# Nová verze = přepsat tag tady (nebo: kustomize edit set image ...).
+images:
+  - name: ghcr.io/i3lade02/hub
+    newTag: 0.1.0
