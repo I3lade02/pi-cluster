@@ -1,0 +1,22 @@
+# Co se nemá posílat do build kontextu Dockeru.
+# Menší kontext = rychlejší build, a hlavně se do image nedostane nic nechtěného.
+
+# vznikne znovu uvnitř buildu
+node_modules
+.next
+out
+*.tsbuildinfo
+
+# lokální nastavení (.env.local má cesty z Macu), do image nepatří
+.env*
+
+# git, editor, systém
+.git
+.vscode
+.DS_Store
+npm-debug.log*
+
+# do image nepatří
+Dockerfile
+.dockerignore
+*.md

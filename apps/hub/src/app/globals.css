@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/* Barvy hubu. Tailwind z nich udělá třídy jako bg-panel, border-line, text-ok... */
+@theme {
+  --color-canvas: #0b0e14;
+  --color-panel: #11151c;
+  --color-line: #1f2630;
+  --color-fg: #c9d1d9;
+  --color-muted: #6e7681;
+  --color-accent: #58a6ff;
+  --color-ok: #3fb950;
+  --color-warn: #d29922;
+  --color-crit: #f85149;
+}
+
+/* "inline", protože odkazujeme na proměnnou, kterou nastaví next/font na <html>. */
+@theme inline {
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+:root {
+  /* Prohlížeč pak kreslí tmavé scrollbary a formulářové prvky. */
+  color-scheme: dark;
+}
+
+/* Skryje výchozí šipku u <details> v Safari, máme vlastní. */
+summary::-webkit-details-marker {
+  display: none;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
