@@ -15,6 +15,8 @@ import {
   fmtPct,
   fmtRate,
   fmtTemp,
+  fmtVolts,
+  fmtWatts,
   plural,
 } from "@/lib/format";
 import { piFlags } from "@/lib/health";
@@ -194,6 +196,8 @@ export async function NodeDetail({ params }: { params: Promise<{ name: string }>
               ["teplota", <span key="t" className={TEXT[tempLevel]}>{fmtTemp(m?.temp)}</span>],
               ["CPU frekvence", `${fmtGHz(m?.freq)} (max ${fmtGHz(m?.freqMax)})`],
               ["větrák", fmtPct(m?.fan)],
+              ["PoE příkon", `${fmtWatts(m?.poeWatts)} při ${fmtVolts(m?.poeVolts)}`],
+              ["port switche", m?.poePort ? `${m.poePort} (gigabitEthernet 1/0/${m.poePort})` : "—"],
               [
                 "podpětí",
                 undervoltage === undefined ? (
@@ -265,6 +269,7 @@ export async function NodeDetail({ params }: { params: Promise<{ name: string }>
             <Chart label="RAM" values={h.ram} format={fmtPct} level={levelOf("ram", m?.ram)} min={0} max={100} />
             <Chart label="síť ↓" values={h.rx} format={fmtRate} level="ok" min={0} />
             <Chart label="síť ↑" values={h.tx} format={fmtRate} level="ok" min={0} />
+            <Chart label="PoE příkon" values={h.poe} format={fmtWatts} level="ok" min={0} />
           </div>
         ) : (
           <Empty>Historie z Promethea není k dispozici.</Empty>

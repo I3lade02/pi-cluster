@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { fmtBytes, fmtPct, fmtTemp, plural } from "@/lib/format";
+import { fmtBytes, fmtPct, fmtTemp, fmtWatts, plural } from "@/lib/format";
 import { listNodes, listPods } from "@/lib/kube";
 import { getSnapshot } from "@/lib/metrics";
 import { isNum, valueOf } from "@/lib/result";
@@ -25,11 +25,11 @@ function Tile({
   );
 }
 
-const LABELS = ["Nody", "Pody", "V potížích", "Restarty", "CPU", "RAM", "Teplota"];
+const LABELS = ["Nody", "Pody", "V potížích", "Restarty", "CPU", "RAM", "Teplota", "PoE"];
 
 export function SummarySkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
       {LABELS.map((label) => (
         <Tile key={label} label={label} value="…" level="none" />
       ))}
@@ -66,6 +66,12 @@ export async function ClusterSummary() {
     if (isNum(m.temp) && (!hottest || m.temp > hottest.temp)) hottest = { node, temp: m.temp };
   }
 
+  // PoE: kolik procent rozpočtu switche se právě spotřebuje.
+  const poe = snap?.poe;
+  const poeUsage =
+    poe && poe.consumption !== undefined && poe.limit > 0 ? (100 * poe.consumption) / poe.limit : undefined;
+  const poeLevel: Level = poeUsage === undefined ? "none" : poeUsage >= 90 ? "crit" : poeUsage >= 75 ? "warn" : "ok";
+
   const ready = nodes?.filter((n) => n.ready).length ?? 0;
   const running = pods?.filter((p) => p.phase === "Running").length ?? 0;
   const problems = pods?.filter((p) => p.problem).length ?? 0;
@@ -73,7 +79,7 @@ export async function ClusterSummary() {
   const restarts = isNum(restarts1h) ? Math.round(restarts1h) : undefined;
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
       <Tile
         label="Nody"
         value={nodes ? `${ready}/${nodes.length}` : "—"}
@@ -95,10 +101,10 @@ export async function ClusterSummary() {
       <Tile
         label="Restarty"
         value={restarts !== undefined ? String(restarts) : "—"}
-        sub="za poslední hodinu"
+        sub="za 1 h"
         level={restarts === undefined ? "none" : restarts > 0 ? "warn" : "ok"}
       />
-      <Tile label="CPU" value={fmtPct(cpu)} sub="průměr clusteru" level={levelOf("cpu", cpu)} />
+      <Tile label="CPU" value={fmtPct(cpu)} sub="průměr" level={levelOf("cpu", cpu)} />
       <Tile
         label="RAM"
         value={fmtPct(ram)}
@@ -108,8 +114,18 @@ export async function ClusterSummary() {
       <Tile
         label="Teplota"
         value={fmtTemp(hottest?.temp)}
-        sub={hottest ? `nejteplejší: ${hottest.node}` : undefined}
+        sub={hottest ? `max: ${hottest.node}` : undefined}
         level={levelOf("temp", hottest?.temp)}
+      />
+      <Tile
+        label="PoE"
+        value={fmtWatts(poe?.consumption)}
+        sub={
+          poe
+            ? `z ${Math.round(poe.limit)} W · ${poe.poweredPorts} ${plural(poe.poweredPorts, "port", "porty", "portů")}`
+            : "switch bez dat"
+        }
+        level={poeLevel}
       />
     </div>
   );

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Sparkline } from "@/components/Sparkline";
 import { Badge, Dot, ErrorBox, Meter } from "@/components/ui";
 import { HISTORY } from "@/lib/config";
-import { fmtGHz, fmtPct, fmtRate, fmtTemp } from "@/lib/format";
+import { fmtGHz, fmtPct, fmtRate, fmtTemp, fmtWatts } from "@/lib/format";
 import { piFlags } from "@/lib/health";
 import { listNodes, listPods, type NodeInfo } from "@/lib/kube";
 import { getHistory, getSnapshot } from "@/lib/metrics";
@@ -83,7 +83,7 @@ export async function NodesTable() {
       {kubeError !== undefined && <ErrorBox source="Kubernetes API" error={kubeError} />}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[980px] border-collapse">
+        <table className="w-full min-w-[1040px] border-collapse">
           <thead>
             <tr className="text-left text-xs text-muted">
               <th className={TH}>node</th>
@@ -95,6 +95,7 @@ export async function NodesTable() {
               <th className={`${TH} text-right`}>síť ↓ / ↑</th>
               <th className={`${TH} text-right`}>pody</th>
               <th className={`${TH} text-right`}>větrák</th>
+              <th className={`${TH} text-right`}>PoE</th>
               <th className="py-1 font-normal">Pi</th>
             </tr>
           </thead>
@@ -161,6 +162,12 @@ export async function NodesTable() {
                   </td>
                   <td className="py-1.5 pr-4 text-right">{podsPerNode.get(name) ?? "—"}</td>
                   <td className="py-1.5 pr-4 text-right text-muted">{fmtPct(m?.fan)}</td>
+                  <td
+                    className="whitespace-nowrap py-1.5 pr-4 text-right"
+                    title={m?.poePort ? `port ${m.poePort} na switchi` : "port na switchi neznámý"}
+                  >
+                    {fmtWatts(m?.poeWatts)}
+                  </td>
                   <td className="py-1.5">
                     <div className="flex items-center gap-1.5">
                       <span

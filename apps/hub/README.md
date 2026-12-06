@@ -6,6 +6,7 @@ události a odkazy na aplikace. Jen čtení.
 - **Next.js 16** (App Router, Cache Components, `output: "standalone"`), Tailwind CSS 4
 - **Prometheus** přes HTTP API (`src/lib/prometheus.ts`, dotazy v `src/lib/metrics.ts`)
 - **Kubernetes API** přes `@kubernetes/client-node` (`src/lib/kube.ts`)
+- **PoE ze switche** přes `snmp_exporter` (`k8s/snmp-exporter/`), mapování port → Pi podle MAC adres
 
 Prohlížeč nikdy nemluví s Prometheem ani s Kubernetes API, všechno se načítá na serveru.
 

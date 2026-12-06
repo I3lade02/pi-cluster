@@ -15,6 +15,14 @@ export function fmtTemp(v?: number): string {
   return ok(v) ? `${v.toFixed(1)}${NBSP}°C` : "—";
 }
 
+export function fmtWatts(v?: number): string {
+  return ok(v) ? `${v.toFixed(1)}${NBSP}W` : "—";
+}
+
+export function fmtVolts(v?: number): string {
+  return ok(v) ? `${v.toFixed(1)}${NBSP}V` : "—";
+}
+
 export function fmtGHz(hz?: number): string {
   return ok(hz) ? `${(hz / 1e9).toFixed(1)}${NBSP}GHz` : "—";
 }

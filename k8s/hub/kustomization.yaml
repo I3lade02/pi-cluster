@@ -14,4 +14,4 @@ resources:
 # Nová verze = přepsat tag tady (nebo: kustomize edit set image ...).
 images:
   - name: ghcr.io/i3lade02/hub
-    newTag: 0.1.1
+    newTag: 0.2.1
