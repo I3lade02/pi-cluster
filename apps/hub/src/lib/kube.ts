@@ -45,6 +45,16 @@ async function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
   }
 }
 
+/**
+ * Časové údaje z API převedeme vždy na Date.
+ * Klient většinou vrací Date, ale např. `eventTime` (MicroTime) u událostí přijde jako text.
+ */
+function toDate(value: unknown): Date | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  const date = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
 // ---------------------------------------------------------------- Nody
 
 export type NodeCondition = {
@@ -100,7 +110,7 @@ function toNode(n: k8s.V1Node): NodeInfo {
     status: c.status,
     reason: c.reason,
     message: c.message,
-    since: c.lastTransitionTime,
+    since: toDate(c.lastTransitionTime),
   }));
   const info = n.status?.nodeInfo;
 
@@ -122,7 +132,7 @@ function toNode(n: k8s.V1Node): NodeInfo {
     containerRuntime: info?.containerRuntimeVersion,
     cpuCapacity: n.status?.capacity?.cpu,
     podCapacity: Number(n.status?.capacity?.pods) || undefined,
-    createdAt: n.metadata?.creationTimestamp,
+    createdAt: toDate(n.metadata?.creationTimestamp),
   };
 }
 
@@ -189,7 +199,7 @@ function toPod(p: k8s.V1Pod): PodInfo {
     total,
     restarts,
     problem: problem && phase !== "Succeeded",
-    startedAt: p.status?.startTime ?? p.metadata?.creationTimestamp,
+    startedAt: toDate(p.status?.startTime ?? p.metadata?.creationTimestamp),
     owner: p.metadata?.ownerReferences?.[0]?.kind,
   };
 }
@@ -273,11 +283,12 @@ export const listEvents = cache(async (): Promise<EventInfo[]> => {
       kind: e.involvedObject.kind,
       object: e.involvedObject.name,
       count: e.series?.count ?? e.count ?? 1,
-      lastSeen:
+      lastSeen: toDate(
         e.series?.lastObservedTime ??
-        e.lastTimestamp ??
-        e.eventTime ??
-        e.metadata.creationTimestamp,
+          e.lastTimestamp ??
+          e.eventTime ??
+          e.metadata.creationTimestamp,
+      ),
     }))
     .sort((a, b) => (b.lastSeen?.getTime() ?? 0) - (a.lastSeen?.getTime() ?? 0));
 });
