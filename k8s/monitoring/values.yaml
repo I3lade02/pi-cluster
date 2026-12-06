@@ -39,8 +39,18 @@ grafana:
       serve_from_sub_path: true
     dashboards:
       default_home_dashboard_path: /tmp/dashboards/pi-cluster.json
+  # Chart se v liveness probe ptá na /healthz. Se serve_from_sub_path ale Grafana
+  # všechno mimo /grafana/ přesměruje (301) a kubelet pak hlásí ProbeWarning.
+  # Ptáme se proto rovnou na cestu pod /grafana/. Ostatní nastavení probe zůstává z chartu.
+  livenessProbe:
+    httpGet:
+      path: /grafana/healthz
   ingress:
     enabled: true
     ingressClassName: traefik
     path: /grafana
     pathType: Prefix
+    # Jak se Grafana ukáže v sekci Aplikace v hubu.
+    annotations:
+      hub.pi-cluster/name: Grafana
+      hub.pi-cluster/description: Dashboardy z Promethea
