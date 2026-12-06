@@ -1,0 +1,83 @@
+# snmp_exporter: PoE ze switche TP-Link T2600G-28MPS.
+#
+# Psané ručně (bez generátoru): jen pár OID, které hub potřebuje.
+# Jednotky ověřené proti switchi: limit 3840 = 384 W, takže výkon je v 0,1 W,
+# napětí v 0,1 V a proud v mA. Převod na základní jednotky dělá `scale`.
+#
+# __COMMUNITY__ při startu podu nahradí init kontejner hodnotou ze Secretu
+# snmp-community. Skutečný community string tak není v gitu.
+
+auths:
+  switch:
+    version: 2
+    community: __COMMUNITY__
+
+modules:
+  tplink_poe:
+    walk:
+      - 1.3.6.1.4.1.11863.6.56.1.1.1 # tpPoeGlobal: celý switch
+      - 1.3.6.1.4.1.11863.6.56.1.1.2.1.1 # tpPoePortConfigTable: po portech
+      - 1.3.6.1.2.1.17.7.1.2.2.1.2 # dot1qTpFdbPort: na kterém portu je která MAC
+    metrics:
+      # ---- celý switch
+      - name: tplink_poe_system_power_limit_watts
+        oid: 1.3.6.1.4.1.11863.6.56.1.1.1.1
+        type: gauge
+        scale: 0.1
+        help: PoE výkonový rozpočet switche (W)
+      - name: tplink_poe_system_power_consumption_watts
+        oid: 1.3.6.1.4.1.11863.6.56.1.1.1.3
+        type: gauge
+        scale: 0.1
+        help: Aktuální odběr všech PoE portů (W)
+      - name: tplink_poe_system_power_remain_watts
+        oid: 1.3.6.1.4.1.11863.6.56.1.1.1.4
+        type: gauge
+        scale: 0.1
+        help: Zbývající PoE rozpočet (W)
+
+      # ---- po portech (index = číslo portu 1–24)
+      - name: tplink_poe_port_power_watts
+        oid: 1.3.6.1.4.1.11863.6.56.1.1.2.1.1.7
+        type: gauge
+        scale: 0.1
+        help: Příkon zařízení na portu (W)
+        indexes:
+          - labelname: port
+            type: gauge
+      - name: tplink_poe_port_current_amperes
+        oid: 1.3.6.1.4.1.11863.6.56.1.1.2.1.1.8
+        type: gauge
+        scale: 0.001
+        help: Proud na portu (A)
+        indexes:
+          - labelname: port
+            type: gauge
+      - name: tplink_poe_port_voltage_volts
+        oid: 1.3.6.1.4.1.11863.6.56.1.1.2.1.1.9
+        type: gauge
+        scale: 0.1
+        help: Napětí na portu (V)
+        indexes:
+          - labelname: port
+            type: gauge
+      - name: tplink_poe_port_power_limit_watts
+        oid: 1.3.6.1.4.1.11863.6.56.1.1.2.1.1.4
+        type: gauge
+        scale: 0.1
+        help: Maximální výkon, který port smí dodat (W)
+        indexes:
+          - labelname: port
+            type: gauge
+
+      # ---- tabulka MAC adres: hodnota = číslo portu
+      # Hub podle ní přiřadí porty k nodům (MAC eth0 z node-exporteru).
+      - name: tplink_fdb_port
+        oid: 1.3.6.1.2.1.17.7.1.2.2.1.2
+        type: gauge
+        help: Port, na kterém switch vidí danou MAC adresu
+        indexes:
+          - labelname: vlan
+            type: gauge
+          - labelname: mac
+            type: PhysAddress48

@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snmp-exporter
+  labels:
+    app.kubernetes.io/name: snmp-exporter
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: snmp-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: snmp-exporter
+    spec:
+      # Exporter nepotřebuje mluvit s Kubernetes API, token mu nedáváme.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534 # nobody
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Init kontejner proběhne před hlavním kontejnerem: do šablony z gitu
+      # dosadí community ze Secretu a výsledek uloží do sdílené složky /config.
+      initContainers:
+        - name: render-config
+          image: busybox:1.38.0
+          command:
+            - sh
+            - -c
+            - sed "s/__COMMUNITY__/${SNMP_COMMUNITY}/" /template/snmp.yml > /config/snmp.yml
+          env:
+            - name: SNMP_COMMUNITY
+              valueFrom:
+                secretKeyRef:
+                  name: snmp-community
+                  key: community
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: template
+              mountPath: /template
+              readOnly: true
+            - name: config
+              mountPath: /config
+
+      containers:
+        - name: snmp-exporter
+          image: prom/snmp-exporter:v0.31.0
+          args:
+            - --config.file=/config/snmp.yml
+          ports:
+            - name: http
+              containerPort: 9116
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 24Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+
+      volumes:
+        - name: template
+          configMap:
+            name: snmp-exporter-config
+        # Vyrenderovaná konfigurace (s community) jen v RAM, ne na SD kartě.
+        - name: config
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi

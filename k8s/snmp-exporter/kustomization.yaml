@@ -1,0 +1,24 @@
+# snmp_exporter: čte PoE údaje ze switche TP-Link (10.0.1.2) pro Prometheus.
+#
+# Předpoklad: Secret s community stringem (není v gitu), vytvořený ručně:
+#   kubectl create secret generic snmp-community -n monitoring \
+#     --from-literal=community="<max. 16 znaků>" --dry-run=client -o yaml | kubectl apply -f -
+#
+# Nasazení:
+#   kubectl apply -k k8s/snmp-exporter
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: monitoring
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - servicemonitor.yaml
+
+# Z snmp.yml udělá ConfigMap se jménem s hashem obsahu (snmp-exporter-config-abc123).
+# Když snmp.yml změníš, změní se jméno, Deployment dostane nový odkaz a pod se sám restartuje.
+configMapGenerator:
+  - name: snmp-exporter-config
+    files:
+      - snmp.yml

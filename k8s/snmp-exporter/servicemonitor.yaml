@@ -1,0 +1,29 @@
+# ServiceMonitor říká Prometheus Operatoru, co a jak scrapovat.
+# Label release: monitoring je potřeba, protože podle něj si Prometheus
+# z kube-prometheus-stacku ServiceMonitory vybírá.
+#
+# snmp_exporter je "proxy": Prometheus se ptá exporteru a v parametrech říká,
+# na které zařízení (target), jakým modulem (module) a s jakým přihlášením (auth).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: snmp-switch
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: snmp-exporter
+  endpoints:
+    - port: http
+      path: /snmp
+      interval: 30s
+      scrapeTimeout: 20s
+      params:
+        target: ["10.0.1.2"]
+        module: ["tplink_poe"]
+        auth: ["switch"]
+      relabelings:
+        # Místo IP podu exporteru bude v label instance čitelné jméno.
+        - targetLabel: instance
+          replacement: switch
