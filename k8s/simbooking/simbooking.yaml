@@ -95,6 +95,8 @@ metadata:
   namespace: simbooking
   annotations:
     tailscale.com/funnel: "true"
+    hub.pi-cluster/name: "Simbooking"
+    hub.pi-cluster/description: "Rezervační systém – testovací instance"
 spec:
   ingressClassName: tailscale
   defaultBackend:

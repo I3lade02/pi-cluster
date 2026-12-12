@@ -302,6 +302,8 @@ export type AppLink = {
   namespace: string;
   ingress: string;
   service?: string;
+  /** Dostupné z internetu (Tailscale Funnel), ne jen doma a v tailnetu. */
+  isPublic: boolean;
 };
 
 /** Vlastní anotace, kterými jde u Ingressu nastavit, jak se ukáže v hubu. */
@@ -311,6 +313,19 @@ export const APP_ANNOTATIONS = {
   hide: "hub.pi-cluster/hide",
 } as const;
 
+/** Anotace operátoru Tailscale, která Ingress zveřejní do internetu (Funnel). */
+const TAILSCALE_FUNNEL = "tailscale.com/funnel";
+
+/**
+ * Adresa Ingressu pro Tailscale, např. simbooking.tail410035.ts.net.
+ * Takový Ingress obvykle nemá pravidla, jen defaultBackend, a jméno
+ * doplní operátor až do stavu Ingressu (status.loadBalancer).
+ */
+function tailscaleHost(ing: k8s.V1Ingress): string | undefined {
+  if (ing.spec?.ingressClassName !== "tailscale") return undefined;
+  return ing.status?.loadBalancer?.ingress?.find((i) => i.hostname)?.hostname;
+}
+
 function toApps(ing: k8s.V1Ingress, baseUrl: string): AppLink[] {
   const annotations = ing.metadata?.annotations ?? {};
   if (annotations[APP_ANNOTATIONS.hide] === "true") return [];
@@ -319,21 +334,35 @@ function toApps(ing: k8s.V1Ingress, baseUrl: string): AppLink[] {
   const ingressName = ing.metadata?.name ?? "?";
   const links: AppLink[] = [];
 
-  for (const rule of ing.spec?.rules ?? []) {
-    for (const p of rule.http?.paths ?? []) {
-      const path = p.path ?? "/";
-      // Ingress bez hostu odpovídá na každém nodu, takže stačí relativní cesta.
-      const href = rule.host
-        ? `${tlsHosts.has(rule.host) ? "https" : "http"}://${rule.host}${path}`
-        : `${baseUrl}${path}`;
-      links.push({
-        name: annotations[APP_ANNOTATIONS.name] ?? ingressName,
-        description: annotations[APP_ANNOTATIONS.description],
-        href,
-        namespace: ing.metadata?.namespace ?? "?",
-        ingress: ingressName,
-        service: p.backend.service?.name,
-      });
+  // Společné pro všechny odkazy z tohohle Ingressu.
+  const common = {
+    name: annotations[APP_ANNOTATIONS.name] ?? ingressName,
+    description: annotations[APP_ANNOTATIONS.description],
+    namespace: ing.metadata?.namespace ?? "?",
+    ingress: ingressName,
+    isPublic: annotations[TAILSCALE_FUNNEL] === "true",
+  };
+
+  const tsHost = tailscaleHost(ing);
+  if (tsHost) {
+    // Tailscale: vždy HTTPS na jménu z tailnetu; případná pravidla určují jen cesty.
+    const paths = (ing.spec?.rules ?? []).flatMap((r) => r.http?.paths ?? []);
+    if (paths.length === 0) {
+      links.push({ ...common, href: `https://${tsHost}/`, service: ing.spec?.defaultBackend?.service?.name });
+    }
+    for (const p of paths) {
+      links.push({ ...common, href: `https://${tsHost}${p.path ?? "/"}`, service: p.backend.service?.name });
+    }
+  } else {
+    for (const rule of ing.spec?.rules ?? []) {
+      for (const p of rule.http?.paths ?? []) {
+        const path = p.path ?? "/";
+        // Ingress bez hostu odpovídá na každém nodu, takže stačí relativní cesta.
+        const href = rule.host
+          ? `${tlsHosts.has(rule.host) ? "https" : "http"}://${rule.host}${path}`
+          : `${baseUrl}${path}`;
+        links.push({ ...common, href, service: p.backend.service?.name });
+      }
     }
   }
 

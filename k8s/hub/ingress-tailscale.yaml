@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hub-tailscale
+  namespace: hub
+  annotations:
+    # odkaz hubu sam na sebe v seznamu aplikaci nedava smysl
+    hub.pi-cluster/hide: "true"
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: hub
+      port:
+        number: 80
+  tls:
+    - hosts:
+        - hub

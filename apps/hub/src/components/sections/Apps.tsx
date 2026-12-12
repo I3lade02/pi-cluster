@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { Empty, ErrorBox } from "@/components/ui";
+import { Badge, Empty, ErrorBox } from "@/components/ui";
 import { ingressBaseUrl } from "@/lib/config";
 import { APP_ANNOTATIONS, listApps, type AppLink } from "@/lib/kube";
 
@@ -28,7 +28,14 @@ export async function Apps() {
               className="group block rounded-sm border border-line px-3 py-2 transition-colors hover:border-accent/60"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate group-hover:text-accent">{app.name}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate group-hover:text-accent">{app.name}</span>
+                  {app.isPublic && (
+                    <Badge level="warn" title="Dostupné z internetu přes Tailscale Funnel">
+                      veřejné
+                    </Badge>
+                  )}
+                </span>
                 <span className="text-muted group-hover:text-accent" aria-hidden>
                   ↗
                 </span>
@@ -44,7 +51,8 @@ export async function Apps() {
       <p className="text-[11px] leading-4 text-muted">
         Jméno a popis nastavíš anotacemi <code className="text-fg/80">{APP_ANNOTATIONS.name}</code> a{" "}
         <code className="text-fg/80">{APP_ANNOTATIONS.description}</code> na Ingressu, skryješ ho přes{" "}
-        <code className="text-fg/80">{APP_ANNOTATIONS.hide}: &quot;true&quot;</code>.
+        <code className="text-fg/80">{APP_ANNOTATIONS.hide}: &quot;true&quot;</code>. Štítek „veřejné“ mají Ingressy
+        s <code className="text-fg/80">tailscale.com/funnel: &quot;true&quot;</code>.
       </p>
     </div>
   );

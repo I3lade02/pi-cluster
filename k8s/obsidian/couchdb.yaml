@@ -120,6 +120,9 @@ kind: Ingress
 metadata:
   name: couchdb
   namespace: obsidian
+  annotations:
+    # databaze pro LiveSync, ne aplikace k otevreni v prohlizeci
+    hub.pi-cluster/hide: "true"
 spec:
   ingressClassName: tailscale
   defaultBackend:
