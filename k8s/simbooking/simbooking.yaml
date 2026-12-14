@@ -33,7 +33,7 @@ spec:
         kubernetes.io/hostname: node5
       containers:
         - name: simbooking
-          image: docker.io/library/simbooking:1.0
+          image: docker.io/library/simbooking:1.1
           imagePullPolicy: Never
           ports:
             - containerPort: 8000
